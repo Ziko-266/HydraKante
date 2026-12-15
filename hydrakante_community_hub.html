@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HydraKante — Community Hub</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cairo (Arabic & Modern UI) + Cinzel (Epic Display) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Cinzel:wght@700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            deepBlack: '#140303',
+            darkCrimson: '#3B0707',
+            hoodRed: '#A81414',
+            crimsonGlow: '#E02424',
+            parchment: '#E8D5B5',
+            agedParchment: '#C9AE82',
+            tribalBrown: '#451808',
+            stitchGold: '#D9A441',
+            brightGold: '#F7D070',
+          },
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+            cinzel: ['Cinzel', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --deep-black: #140303;
+      --dark-crimson: #3B0707;
+      --hood-red: #A81414;
+      --crimson-glow: #E02424;
+      --parchment: #E8D5B5;
+      --aged-parchment: #C9AE82;
+      --tribal-brown: #451808;
+      --stitch-gold: #D9A441;
+      --bright-gold: #F7D070;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--deep-black);
+      color: var(--parchment);
+      font-family: 'Cairo', sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(168, 20, 20, 0.24) 0%, transparent 45%),
+        radial-gradient(circle at 85% 30%, rgba(217, 164, 65, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(59, 7, 7, 0.45) 0%, transparent 55%),
+        linear-gradient(180deg, #140303 0%, #1d0404 50%, #0f0202 100%);
+    }
+
+    /* Hide default cursor on desktop when custom cursor is active */
+    @media (hover: hover) and (pointer: fine) {
+      body.custom-cursor-enabled,
+      body.custom-cursor-enabled a,
+      body.custom-cursor-enabled button {
+        cursor: none !important;
+      }
+    }
+
+    /* ==========================================
+       SCROLLBAR & SCROLL PROGRESS BAR
+       ========================================== */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #140303;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #A81414, #D9A441);
+      border-radius: 999px;
+    }
+
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, #A81414, #D9A441, #F7D070);
+      box-shadow: 0 0 12px rgba(247, 208, 112, 0.85);
+      z-index: 9990;
+      transition: width 0.08s linear;
+    }
+
+    /* ==========================================
+       AMBIENT CANVAS
+       ========================================== */
+    #ambient-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ==========================================
+       CINEMATIC PRELOADER CURTAIN
+       ========================================== */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: all;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #preloader.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .curtain-half {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50%;
+      background: radial-gradient(circle at center, #290505 0%, #140303 100%);
+      transition: transform 0.75s cubic-bezier(0.77, 0, 0.175, 1);
+    }
+    .curtain-left { left: 0; border-right: 1px solid rgba(217, 164, 65, 0.25); }
+    .curtain-right { right: 0; border-left: 1px solid rgba(217, 164, 65, 0.25); }
+    #preloader.opening .curtain-left { transform: translateX(-100%); }
+    #preloader.opening .curtain-right { transform: translateX(100%); }
+
+    .preloader-center {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.45s ease, opacity 0.4s ease;
+    }
+    #preloader.opening .preloader-center {
+      transform: scale(1.18);
+      opacity: 0;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    .spin-slow { animation: spinSlow 24s linear infinite; }
+    .spin-reverse { animation: spinReverse 18s linear infinite; }
+    .preloader-ring {
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      animation: fillRing 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+    @keyframes fillRing {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* ==========================================
+       CUSTOM INTERACTIVE CURSOR & MALLET
+       ========================================== */
+    #rat-cursor, #mallet-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9998;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    #rat-cursor {
+      width: 48px;
+      height: 48px;
+      transform: translate(-50%, -50%);
+      will-change: left, top, opacity;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rat-aura {
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(247, 208, 112, 0.28) 0%, rgba(168, 20, 20, 0.14) 55%, transparent 75%);
+      border: 1.5px solid rgba(217, 164, 65, 0.35);
+      transform: scale(0.82);
+      opacity: 0.55;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    #rat-cursor.hovering .rat-aura {
+      transform: scale(1.3);
+      opacity: 1;
+      border-color: rgba(247, 208, 112, 0.9);
+      box-shadow: 0 0 20px rgba(247, 208, 112, 0.5), inset 0 0 12px rgba(224, 36, 36, 0.35);
+    }
+
+    .rat-inner {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      --tilt: 0deg;
+      --scale-x: 1;
+      --scale-y: 1;
+      transform: rotate(var(--tilt)) scale(var(--scale-x), var(--scale-y));
+      filter: drop-shadow(0 0 7px rgba(217, 164, 65, 0.72)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+      will-change: transform;
+    }
+
+    #rat-cursor.hovering .rat-inner {
+      --scale-x: 1.22;
+      --scale-y: 1.22;
+      filter: drop-shadow(0 0 12px rgba(247, 208, 112, 0.95)) drop-shadow(0 6px 14px rgba(168, 20, 20, 0.65));
+    }
+
+    #rat-cursor.clicking .rat-inner {
+      --scale-x: 1.14;
+      --scale-y: 0.8;
+      transition: transform 0.06s ease-out;
+    }
+
+    #mallet-cursor {
+      width: 82px;
+      height: 82px;
+      transform: translate(-28%, -65%) rotate(20deg);
+      transform-origin: 72% 82%;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.75));
+      transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    #mallet-cursor.whacking {
+      transform: translate(-28%, -65%) rotate(-52deg) scale(0.94);
+    }
+
+    /* Click Ripple & Particle Sparks */
+    .click-spark {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid #F7D070;
+      pointer-events: none;
+      z-index: 9995;
+      transform: translate(-50%, -50%) scale(0.4);
+      animation: sparkRing 0.48s ease-out forwards;
+    }
+    @keyframes sparkRing {
+      to {
+        transform: translate(-50%, -50%) scale(4.2);
+        opacity: 0;
+      }
+    }
+    .click-particle {
+      position: fixed;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9996;
+      transform: translate(-50%, -50%);
+      animation: clickParticleFly 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes clickParticleFly {
+      0% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--px)), calc(-50% + var(--py))) scale(0); opacity: 0; }
+    }
+    #cursor-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #F7D070;
+      box-shadow: 0 0 12px #E02424, 0 0 20px #F7D070;
+      transform: translate(-50%, -50%);
+    }
+    #cursor-ring {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(217, 164, 65, 0.75);
+      background: rgba(168, 20, 20, 0.08);
+      transform: translate(-50%, -50%);
+      transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+    #cursor-ring.hovering {
+      width: 52px;
+      height: 52px;
+      border-color: #F7D070;
+      background: rgba(217, 164, 65, 0.14);
+    }
+    #cursor-ring.clicking {
+      width: 24px;
+      height: 24px;
+      border-color: #E02424;
+    }
+
+    #mallet-cursor {
+      width: 82px;
+      height: 82px;
+      transform: translate(-28%, -65%) rotate(20deg);
+      transform-origin: 72% 82%;
+      filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.75));
+      transition: transform 0.08s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    }
+    #mallet-cursor.whacking {
+      transform: translate(-28%, -65%) rotate(-52deg) scale(0.94);
+    }
+
+    /* Click Ripple Spark */
+    .click-spark {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid #F7D070;
+      pointer-events: none;
+      z-index: 9995;
+      transform: translate(-50%, -50%) scale(0.4);
+      animation: sparkRing 0.5s ease-out forwards;
+    }
+    @keyframes sparkRing {
+      to {
+        transform: translate(-50%, -50%) scale(4.2);
+        opacity: 0;
+      }
+    }
+
+    /* ==========================================
+       TYPOGRAPHY & SHIMMER
+       ========================================== */
+    .gold-shimmer {
+      background: linear-gradient(110deg, #E8D5B5 15%, #F7D070 40%, #FFF7DC 50%, #D9A441 65%, #E8D5B5 85%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shimmerMove 4.5s linear infinite;
+    }
+    @keyframes shimmerMove {
+      to { background-position: 220% center; }
+    }
+
+    /* ==========================================
+       FLOATING GLASS NAVBAR & CARDS
+       ========================================== */
+    .glass-nav {
+      background: rgba(20, 3, 3, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(217, 164, 65, 0.28);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+    }
+
+    .nav-link.active {
+      background: rgba(168, 20, 20, 0.42);
+      color: #F7D070;
+      border-color: rgba(217, 164, 65, 0.55);
+    }
+
+    /* 3D Spotlight Card */
+    .spotlight-card {
+      position: relative;
+      background: linear-gradient(145deg, rgba(42, 7, 7, 0.85), rgba(20, 3, 3, 0.94));
+      border: 1px solid rgba(217, 164, 65, 0.28);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(168, 20, 20, 0.16);
+      overflow: hidden;
+      transition: transform 0.25s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      --mx: 50%;
+      --my: 50%;
+    }
+    .spotlight-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(360px circle at var(--mx) var(--my), rgba(247, 208, 112, 0.16), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+    .spotlight-card:hover::before {
+      opacity: 1;
+    }
+    .spotlight-card:hover {
+      border-color: rgba(247, 208, 112, 0.65);
+      box-shadow: 0 20px 44px rgba(224, 36, 36, 0.2), inset 0 0 28px rgba(168, 20, 20, 0.25);
+    }
+
+    /* ==========================================
+       SOCIAL ARENA BENTO CARDS
+       ========================================== */
+    .arena-divider {
+      height: 1px;
+      background: linear-gradient(90deg, rgba(217, 164, 65, 0.55) 0%, rgba(217, 164, 65, 0.18) 55%, transparent 100%);
+    }
+    html[dir="rtl"] .arena-divider {
+      background: linear-gradient(270deg, rgba(217, 164, 65, 0.55) 0%, rgba(217, 164, 65, 0.18) 55%, transparent 100%);
+    }
+
+    .arena-card {
+      position: relative;
+      background-color: #160405;
+      background-image:
+        radial-gradient(rgba(217, 164, 65, 0.12) 1px, transparent 1px),
+        linear-gradient(145deg, rgba(44, 7, 9, 0.72), rgba(16, 3, 4, 0.96));
+      background-size: 16px 16px, 100% 100%;
+      border: 1px solid rgba(217, 164, 65, 0.24);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .arena-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(247, 208, 112, 0.65);
+      box-shadow: 0 20px 44px rgba(168, 20, 20, 0.24), 0 0 24px rgba(217, 164, 65, 0.14);
+    }
+
+    .arena-card-featured {
+      border: 1.5px solid rgba(212, 175, 55, 0.72);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 28px rgba(212, 175, 55, 0.16), inset 0 0 32px rgba(168, 20, 20, 0.2);
+    }
+    .arena-card-featured:hover {
+      border-color: rgba(247, 208, 112, 0.95);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.7), 0 0 36px rgba(247, 208, 112, 0.28), inset 0 0 36px rgba(168, 20, 20, 0.28);
+    }
+
+    .arena-icon-box {
+      position: relative;
+      background: linear-gradient(145deg, rgba(32, 6, 7, 0.95), rgba(18, 3, 4, 0.98));
+      border: 1px solid rgba(217, 164, 65, 0.32);
+      box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.75);
+      transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .arena-card:hover .arena-icon-box {
+      border-color: rgba(247, 208, 112, 0.75);
+      transform: scale(1.05);
+      box-shadow: 0 0 18px rgba(217, 164, 65, 0.22), inset 0 0 16px rgba(168, 20, 20, 0.25);
+    }
+
+    .arena-arrow-circle {
+      border: 1px solid rgba(217, 164, 65, 0.38);
+      background: rgba(20, 3, 4, 0.7);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .arena-card:hover .arena-arrow-circle {
+      border-color: #F7D070;
+      background: rgba(217, 164, 65, 0.16);
+      box-shadow: 0 0 18px rgba(247, 208, 112, 0.35);
+    }
+    .arena-arrow-icon {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[dir="rtl"] .arena-card:hover .arena-arrow-icon {
+      transform: translateX(-4px);
+    }
+    html[dir="ltr"] .arena-arrow-icon {
+      transform: scaleX(-1);
+    }
+    html[dir="ltr"] .arena-card:hover .arena-arrow-icon {
+      transform: scaleX(-1) translateX(-4px);
+    }
+
+    .arena-bottom-bar {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 2px;
+      width: 28%;
+      background: linear-gradient(90deg, transparent, #D9A441, #F7D070, #D9A441, transparent);
+      opacity: 0.45;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+    .arena-card:hover .arena-bottom-bar {
+      width: 82%;
+      opacity: 1;
+    }
+
+    /* Animated Golden Border Beam (Support Card) */
+    .beam-card {
+      position: relative;
+      border-radius: 1.75rem;
+      padding: 2px;
+      background: linear-gradient(135deg, rgba(217, 164, 65, 0.3), rgba(168, 20, 20, 0.5), rgba(247, 208, 112, 0.6));
+      overflow: hidden;
+    }
+    .beam-card::before {
+      content: '';
+      position: absolute;
+      inset: -60%;
+      background: conic-gradient(from 0deg, transparent 0deg 260deg, #F7D070 310deg, #E02424 345deg, transparent 360deg);
+      animation: spinSlow 6s linear infinite;
+    }
+    .beam-card-inner {
+      position: relative;
+      z-index: 1;
+      border-radius: calc(1.75rem - 2px);
+      background: radial-gradient(circle at 20% 20%, #3B0707 0%, #190404 65%, #140303 100%);
+    }
+
+    /* ==========================================
+       INFINITE KINETIC MARQUEE
+       ========================================== */
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      animation: marqueeScroll 26s linear infinite;
+    }
+    html[dir="rtl"] .marquee-track {
+      animation: marqueeScrollRtl 26s linear infinite;
+    }
+    .marquee-wrap:hover .marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes marqueeScrollRtl {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(50%); }
+    }
+
+    /* ==========================================
+       HERO 3D MEDALLION SHOWCASE
+       ========================================== */
+    .medallion-stage {
+      perspective: 900px;
+    }
+    .medallion-tilt {
+      transform-style: preserve-3d;
+      transition: transform 0.14s ease-out;
+      will-change: transform;
+    }
+    .medallion-glare {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(247, 208, 112, 0.38), transparent 55%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .medallion-stage:hover .medallion-glare {
+      opacity: 1;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .float-slow { animation: floatY 4.5s ease-in-out infinite; }
+    .float-delayed { animation: floatY 5.2s ease-in-out 1.2s infinite; }
+
+    /* ==========================================
+       SCROLL REVEAL
+       ========================================== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px) scale(0.98);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* ==========================================
+       HYPE FLOATING EMOJIS ON STREAM
+       ========================================== */
+    @keyframes hypeFloat {
+      0% { transform: translateY(0) scale(0.7) rotate(0deg); opacity: 0; }
+      15% { opacity: 1; transform: translateY(-25px) scale(1.15) rotate(-8deg); }
+      85% { opacity: 0.95; }
+      100% { transform: translateY(-230px) scale(1.35) rotate(12deg); opacity: 0; }
+    }
+    .hype-emoji {
+      position: absolute;
+      bottom: 12px;
+      font-size: 2rem;
+      pointer-events: none;
+      z-index: 30;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.8));
+      animation: hypeFloat 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* ==========================================
+       WHAC-A-HYDRA ARCADE CABINET
+       ========================================== */
+    .arcade-board {
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 35%, #3B0707 0%, #1a0404 75%, #110202 100%);
+      border: 2px solid rgba(217, 164, 65, 0.55);
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.85), 0 18px 45px rgba(0, 0, 0, 0.7);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .burrow {
+      position: relative;
+      aspect-ratio: 1 / 0.92;
+      border-radius: 1.35rem;
+      background: radial-gradient(ellipse at 50% 82%, #0a0101 0%, #240606 62%, #451808 100%);
+      border: 2px solid rgba(232, 213, 181, 0.4);
+      box-shadow: inset 0 16px 26px rgba(0, 0, 0, 0.92), 0 5px 14px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    .burrow-rim {
+      position: absolute;
+      bottom: -6px;
+      left: -4%;
+      width: 108%;
+      height: 30%;
+      background: linear-gradient(180deg, #5e220c 0%, #451808 55%, #260b03 100%);
+      border-top: 3px solid #E8D5B5;
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+      z-index: 20;
+      pointer-events: none;
+      box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.65);
+    }
+
+    .target-slot {
+      position: absolute;
+      bottom: 8%;
+      left: 50%;
+      width: 80%;
+      height: 84%;
+      transform: translateX(-50%) translateY(118%);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 10;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .burrow.up .target-slot {
+      transform: translateX(-50%) translateY(3%);
+      pointer-events: auto;
+    }
+    .burrow.bonked .target-slot {
+      transform: translateX(-50%) translateY(28%) scaleY(0.72) scaleX(1.16);
+      transition: transform 0.09s ease-out;
+    }
+
+    @keyframes hitPop {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.65); }
+      35% { opacity: 1; transform: translate(-50%, -26px) scale(1.18); }
+      100% { opacity: 0; transform: translate(-50%, -58px) scale(0.95); }
+    }
+    .score-pop {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      z-index: 40;
+      font-weight: 900;
+      font-size: 1.1rem;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.95);
+      animation: hitPop 0.65s ease-out forwards;
+    }
+
+    @keyframes sparkBurst {
+      0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0); opacity: 0; }
+    }
+    .hit-spark {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      z-index: 35;
+      pointer-events: none;
+      animation: sparkBurst 0.45s ease-out forwards;
+    }
+
+    @keyframes boardShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 3px); }
+      40% { transform: translate(5px, -3px); }
+      60% { transform: translate(-4px, -2px); }
+      80% { transform: translate(3px, 2px); }
+    }
+    .shake-hit { animation: boardShake 0.2s ease-in-out; }
+    .bomb-flash { box-shadow: inset 0 0 80px rgba(224, 36, 36, 0.85), 0 0 35px rgba(224, 36, 36, 0.6) !important; }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      z-index: 9996;
+      opacity: 0;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-hoodRed selection:text-brightGold">
+
+  <!-- Top Golden Scroll Progress Bar -->
+  <div id="scroll-progress"></div>
+
+  <!-- Interactive Ambient Embers & Dust Canvas -->
+  <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+  <!-- Custom Interactive HydraKante Rat Cursor + Mallet (Desktop) -->
+  <div id="rat-cursor" aria-hidden="true">
+    <div class="rat-aura"></div>
+    <div class="rat-inner">
+      <svg viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="cursorHoodGrad" x1="18%" y1="5%" x2="82%" y2="95%">
+            <stop offset="0%" stop-color="#e02b30"/>
+            <stop offset="48%" stop-color="#b81d22"/>
+            <stop offset="100%" stop-color="#8c1115"/>
+          </linearGradient>
+        </defs>
+        <!-- Red Slouchy Cloth Hood / Balaclava Mask Drooping to Side -->
+        <path d="M16 74 C12 39, 26 12, 57 9 C80 7, 100 22, 106 49 C112 66, 117 79, 106 83 C98 85, 95 75, 92 87 C88 104, 72 112, 57 112 C34 112, 19 99, 16 74 Z"
+              fill="url(#cursorHoodGrad)" stroke="#451808" stroke-width="3.6"/>
+        <!-- Realistic Crimson Cloth Folds & Shading -->
+        <path d="M31 27 Q56 15 84 29" stroke="#e02b30" stroke-width="4.2" stroke-linecap="round" fill="none" opacity="0.65"/>
+        <path d="M25 43 Q55 34 89 44" stroke="#700b0e" stroke-width="3.8" stroke-linecap="round" fill="none" opacity="0.72"/>
+        <path d="M84 23 Q102 42 106 69" stroke="#700b0e" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.65"/>
+
+        <!-- Stitched Oval Eye Cutouts (Golden-Brown Thread) -->
+        <ellipse cx="40" cy="54" rx="12.5" ry="10.5" fill="#241009" stroke="#d4a03e" stroke-width="2.6" stroke-dasharray="3.8 2.6"/>
+        <ellipse cx="76" cy="54" rx="12.5" ry="10.5" fill="#241009" stroke="#d4a03e" stroke-width="2.6" stroke-dasharray="3.8 2.6"/>
+
+        <!-- Glossy Dark Rodent Eyes with Specular Highlights -->
+        <circle cx="40.5" cy="54" r="7.2" fill="#090202"/>
+        <circle cx="38" cy="51.2" r="2.6" fill="#FFFFFF"/>
+        <circle cx="43" cy="56.2" r="1.1" fill="#FFFFFF" opacity="0.75"/>
+
+        <circle cx="75.5" cy="54" r="7.2" fill="#090202"/>
+        <circle cx="73" cy="51.2" r="2.6" fill="#FFFFFF"/>
+        <circle cx="78" cy="56.2" r="1.1" fill="#FFFFFF" opacity="0.75"/>
+
+        <!-- Stitched Oval Snout / Mouth Cutout -->
+        <ellipse cx="58" cy="82" rx="28" ry="18.5" fill="#efe3d0" stroke="#d4a03e" stroke-width="2.8" stroke-dasharray="4.2 2.8"/>
+        <ellipse cx="58" cy="85" rx="22.5" ry="13.5" fill="#f8f1e6" opacity="0.88"/>
+
+        <!-- Pink Nose & Tiny Mouth -->
+        <ellipse cx="58" cy="74.5" rx="5.8" ry="4.2" fill="#c87d7d"/>
+        <ellipse cx="56.6" cy="73.4" rx="1.8" ry="1.1" fill="#f7c6c6"/>
+        <path d="M58 78.7 L58 83.2" stroke="#73473F" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M48.5 85.5 Q58 90.5 67.5 85.5" stroke="#73473F" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+        <ellipse cx="58" cy="89" rx="5" ry="1.9" fill="#c87d7d" opacity="0.65"/>
+
+        <!-- Fine White Whiskers -->
+        <g stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.92">
+          <path d="M44 78.5 L18 72.5"/>
+          <path d="M42.5 82 L16.5 82"/>
+          <path d="M44 85.5 L19.5 90.5"/>
+          <path d="M72 78.5 L98 72.5"/>
+          <path d="M73.5 82 L99.5 82"/>
+          <path d="M72 85.5 L96.5 90.5"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div id="mallet-cursor" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Wooden Handle -->
+      <rect x="46" y="42" width="12" height="52" rx="5" fill="#7A4420" stroke="#451808" stroke-width="3.2"/>
+      <rect x="48" y="74" width="8" height="14" rx="2" fill="#D9A441"/>
+      <!-- Crimson & Parchment Mallet Head -->
+      <rect x="14" y="12" width="76" height="35" rx="10" fill="#A81414" stroke="#451808" stroke-width="4"/>
+      <rect x="14" y="12" width="15" height="35" rx="6" fill="#E8D5B5" stroke="#451808" stroke-width="3"/>
+      <rect x="75" y="12" width="15" height="35" rx="6" fill="#E8D5B5" stroke="#451808" stroke-width="3"/>
+      <!-- Golden Stitches -->
+      <path d="M36 22 L42 22 M48 22 L54 22 M60 22 L66 22" stroke="#F7D070" stroke-width="3" stroke-linecap="round"/>
+      <path d="M36 37 L42 37 M48 37 L54 37 M60 37 L66 37" stroke="#F7D070" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <!-- ==========================================
+       REUSABLE HIGH-DETAIL HYDRAKANTE SVG SYMBOLS
+       ========================================== -->
+  <svg class="hidden" aria-hidden="true">
+    <defs>
+      <radialGradient id="parchmentDiscGrad" cx="45%" cy="40%" r="58%">
+        <stop offset="0%" stop-color="#F2E4CA"/>
+        <stop offset="68%" stop-color="#E8D5B5"/>
+        <stop offset="100%" stop-color="#C9AE82"/>
+      </radialGradient>
+
+      <linearGradient id="hoodGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+        <stop offset="0%" stop-color="#C71B1B"/>
+        <stop offset="55%" stop-color="#A81414"/>
+        <stop offset="100%" stop-color="#6B0A0A"/>
+      </linearGradient>
+
+      <!-- Full HydraKante Medallion Logo -->
+      <symbol id="hydra-medallion-svg" viewBox="0 0 320 320">
+        <!-- Outer Weathered Parchment Circle -->
+        <circle cx="160" cy="160" r="152" fill="url(#parchmentDiscGrad)" stroke="#451808" stroke-width="8"/>
+        <!-- Organic Notched Tribal Rim -->
+        <circle cx="160" cy="160" r="141" fill="none" stroke="#451808" stroke-width="3.5" stroke-dasharray="20 6 10 5 14 6"/>
+        <circle cx="160" cy="160" r="134" fill="none" stroke="#451808" stroke-width="1.2" opacity="0.45"/>
+
+        <!-- 4 Stylized Dark Brown Palm Trees (Top, Bottom, Left, Right) -->
+        <g id="palm-motif" fill="#451808">
+          <path d="M-3.5 22 Q0 5 -2.5 -5 L3.5 -5 Q1.5 7 4.5 22 Z"/>
+          <path d="M0 -5 Q-16 -16 -27 -4 Q-14 -7 -2 -1 Z"/>
+          <path d="M0 -5 Q16 -16 27 -4 Q14 -7 2 -1 Z"/>
+          <path d="M0 -6 Q-12 -23 -20 -15 Q-9 -13 -1 -3 Z"/>
+          <path d="M0 -6 Q12 -23 20 -15 Q9 -13 1 -3 Z"/>
+          <path d="M0 -7 L0 -20" stroke="#451808" stroke-width="4.5" stroke-linecap="round"/>
+        </g>
+        <use href="#palm-motif" transform="translate(160, 44)"/>
+        <use href="#palm-motif" transform="translate(160, 276) rotate(180)"/>
+        <use href="#palm-motif" transform="translate(44, 160) rotate(-90)"/>
+        <use href="#palm-motif" transform="translate(276, 160) rotate(90)"/>
+
+        <!-- 4 Diagonal Tribal Hooked Glyphs -->
+        <g stroke="#451808" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M74 82 Q88 64 104 78 M82 94 Q92 92 98 100"/>
+          <path d="M246 82 Q232 64 216 78 M238 94 Q228 92 222 100"/>
+          <path d="M74 238 Q88 256 104 242 M82 226 Q92 228 98 220"/>
+          <path d="M246 238 Q232 256 216 242 M238 226 Q228 228 222 220"/>
+        </g>
+
+        <!-- Center Character: Red-Hooded Hamster -->
+        <g transform="translate(160, 164)">
+          <ellipse cx="0" cy="10" rx="68" ry="64" fill="#2A0505" opacity="0.32"/>
+          <!-- Crimson Hood with Layered Folds & Drooping Tip to Right -->
+          <path d="M-60 20 C-66 -22, -46 -64, -6 -72 C24 -78, 52 -58, 62 -22 C70 2, 82 22, 68 27 C58 30, 54 16, 50 32 C46 58, 24 68, 0 68 C-30 68, -56 54, -60 20 Z"
+                fill="url(#hoodGrad)" stroke="#451808" stroke-width="3.8"/>
+          <!-- Realistic Cloth Fold Highlights & Creases -->
+          <path d="M-38 -42 Q-4 -58 36 -38" stroke="#E02424" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.55"/>
+          <path d="M-46 -20 Q-6 -32 42 -18" stroke="#5E0808" stroke-width="4.5" stroke-linecap="round" fill="none" opacity="0.72"/>
+          <path d="M36 -48 Q60 -22 66 14" stroke="#6E0A0A" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.65"/>
+
+          <!-- Golden Stitched Eye Cutouts -->
+          <ellipse cx="-25" cy="-6" rx="16" ry="13.5" fill="#241009" stroke="#D9A441" stroke-width="2.8" stroke-dasharray="4.2 3"/>
+          <ellipse cx="23" cy="-6" rx="16" ry="13.5" fill="#241009" stroke="#D9A441" stroke-width="2.8" stroke-dasharray="4.2 3"/>
+
+          <!-- Glossy Dark Hamster Eyes -->
+          <circle cx="-24" cy="-6" r="9" fill="#0A0303"/>
+          <circle cx="-27" cy="-9.5" r="3.2" fill="#FFFFFF"/>
+          <circle cx="-21" cy="-3" r="1.4" fill="#FFFFFF" opacity="0.75"/>
+
+          <circle cx="22" cy="-6" r="9" fill="#0A0303"/>
+          <circle cx="19" cy="-9.5" r="3.2" fill="#FFFFFF"/>
+          <circle cx="25" cy="-3" r="1.4" fill="#FFFFFF" opacity="0.75"/>
+
+          <!-- Golden Stitched Mouth Cutout & Cream Snout -->
+          <ellipse cx="-1" cy="29" rx="36" ry="23" fill="#EAE0D5" stroke="#D9A441" stroke-width="3" stroke-dasharray="5 3.2"/>
+          <ellipse cx="-1" cy="33" rx="30" ry="17" fill="#F6EFE8" opacity="0.88"/>
+
+          <!-- Pink Nose & Tiny Lips -->
+          <ellipse cx="-1" cy="19" rx="7" ry="5" fill="#CF7E7E"/>
+          <ellipse cx="-2.5" cy="17.8" rx="2.2" ry="1.3" fill="#F7C6C6"/>
+          <path d="M-1 24 L-1 30" stroke="#73473F" stroke-width="2" stroke-linecap="round"/>
+          <path d="M-13 33 Q-1 39 11 33" stroke="#73473F" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <ellipse cx="-1" cy="37" rx="6.5" ry="2.4" fill="#C47474" opacity="0.7"/>
+
+          <!-- Fine White Whiskers -->
+          <g stroke="#FFFDF9" stroke-width="1.5" stroke-linecap="round" opacity="0.9">
+            <path d="M-18 24 L-50 17"/>
+            <path d="M-20 28 L-52 28"/>
+            <path d="M-18 32 L-48 38"/>
+            <path d="M16 24 L48 17"/>
+            <path d="M18 28 L50 28"/>
+            <path d="M16 32 L46 38"/>
+          </g>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- ==========================================
+       CINEMATIC PRELOADER (1.1s)
+       ========================================== -->
+  <div id="preloader" aria-hidden="true">
+    <div class="curtain-half curtain-left"></div>
+    <div class="curtain-half curtain-right"></div>
+    <div class="preloader-center">
+      <div class="relative w-36 h-36 flex items-center justify-center">
+        <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 150 150">
+          <circle cx="75" cy="75" r="70" fill="none" stroke="rgba(217,164,65,0.2)" stroke-width="3" stroke-dasharray="6 4"/>
+          <circle cx="75" cy="75" r="70" fill="none" stroke="#F7D070" stroke-width="4" stroke-linecap="round" class="preloader-ring"/>
+        </svg>
+        <div class="w-28 h-28 spin-slow">
+          <svg class="w-full h-full drop-shadow-[0_0_24px_rgba(224,36,36,0.6)]"><use href="#hydra-medallion-svg"/></svg>
+        </div>
+      </div>
+      <div class="mt-4 font-cinzel font-black tracking-[0.25em] text-lg gold-shimmer">HYDRAKANTE</div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       FLOATING GLASSMORPHIC NAVBAR
+       ========================================== -->
+  <header class="fixed top-3 inset-x-0 z-50 px-3 sm:px-6">
+    <div class="max-w-7xl mx-auto glass-nav rounded-2xl px-3.5 sm:px-5 h-16 flex items-center justify-between">
+      <!-- Brand -->
+      <a href="#home" class="flex items-center gap-3 group magnetic">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden shadow-lg shadow-hoodRed/40 group-hover:scale-110 transition-transform">
+          <svg class="w-full h-full"><use href="#hydra-medallion-svg"/></svg>
+        </div>
+        <div class="leading-tight">
+          <div class="font-cinzel font-black text-base sm:text-lg tracking-wider text-parchment group-hover:text-brightGold transition-colors">
+            HYDRAKANTE
+          </div>
+          <div class="text-[11px] font-bold text-stitchGold" data-i18n="nav_sub">مجتمع الكميونتي</div>
+        </div>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav class="hidden lg:flex items-center gap-1.5 text-sm font-bold">
+        <a href="#home" class="nav-link active px-3.5 py-1.5 rounded-xl border border-transparent hover:text-brightGold transition-all" data-i18n="nav_home">الرئيسية</a>
+        <a href="#live" class="nav-link px-3.5 py-1.5 rounded-xl border border-transparent hover:text-brightGold transition-all" data-i18n="nav_live">البث المباشر</a>
+        <a href="#game" class="nav-link px-3.5 py-1.5 rounded-xl border border-transparent hover:text-brightGold transition-all" data-i18n="nav_game">اضرب الفار</a>
+        <a href="#support" class="nav-link px-3.5 py-1.5 rounded-xl border border-transparent hover:text-brightGold transition-all" data-i18n="nav_support">الدعم</a>
+        <a href="#socials" class="nav-link px-3.5 py-1.5 rounded-xl border border-transparent hover:text-brightGold transition-all" data-i18n="nav_socials">ساحة التواصل</a>
+      </nav>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-2">
+        <!-- Pulsing LIVE ON KICK -->
+        <a href="#live" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-hoodRed/35 hover:bg-hoodRed/60 border border-crimsonGlow/60 text-xs font-extrabold text-parchment transition-all magnetic">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#53fc18] opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#53fc18]"></span>
+          </span>
+          <span data-i18n="nav_live_pill">LIVE ON KICK</span>
+        </a>
+
+        <!-- UI Sound FX Toggle -->
+        <button id="ui-sfx-btn" type="button" title="Toggle UI Sound FX"
+          class="p-2 rounded-xl bg-darkCrimson/70 hover:bg-hoodRed/45 border border-stitchGold/35 text-brightGold transition-all magnetic">
+          <span id="ui-sfx-icon" class="text-sm leading-none">🔊</span>
+        </button>
+
+        <!-- Language Switch (عربي / EN) -->
+        <button id="lang-btn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-parchment/10 hover:bg-parchment/20 border border-stitchGold/50 text-xs sm:text-sm font-black text-brightGold transition-all magnetic">
+          <span id="lang-btn-text">EN</span>
+        </button>
+
+        <!-- Mobile Menu Button -->
+        <button id="mobile-toggle" type="button" class="lg:hidden p-2 rounded-xl bg-darkCrimson/80 border border-stitchGold/35 text-parchment" aria-label="Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div id="mobile-drawer" class="hidden lg:hidden max-w-7xl mx-auto mt-2 glass-nav rounded-2xl p-3 space-y-1.5">
+      <a href="#home" class="mobile-link block px-4 py-2.5 rounded-xl hover:bg-hoodRed/35 font-bold" data-i18n="nav_home">الرئيسية</a>
+      <a href="#live" class="mobile-link block px-4 py-2.5 rounded-xl hover:bg-hoodRed/35 font-bold" data-i18n="nav_live">البث المباشر</a>
+      <a href="#game" class="mobile-link block px-4 py-2.5 rounded-xl hover:bg-hoodRed/35 font-bold" data-i18n="nav_game">اضرب الفار</a>
+      <a href="#support" class="mobile-link block px-4 py-2.5 rounded-xl hover:bg-hoodRed/35 font-bold" data-i18n="nav_support">الدعم</a>
+      <a href="#socials" class="mobile-link block px-4 py-2.5 rounded-xl hover:bg-hoodRed/35 font-bold" data-i18n="nav_socials">ساحة التواصل</a>
+    </div>
+  </header>
+
+  <main class="relative z-10 pt-24 sm:pt-28">
+
+    <!-- ==========================================
+         1. HERO SECTION (2-COLUMN 3D SHOWCASE)
+         ========================================== -->
+    <section id="home" class="relative py-12 sm:py-20 px-4">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <!-- Left / Main Content -->
+        <div class="lg:col-span-7 text-center lg:text-start">
+          <!-- Pulsing Badge -->
+          <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-darkCrimson/80 border border-stitchGold/45 text-brightGold text-xs sm:text-sm font-extrabold mb-6 shadow-lg shadow-hoodRed/20">
+            <span class="w-2 h-2 rounded-full bg-crimsonGlow animate-pulse"></span>
+            <span data-i18n="hero_badge">البث المباشر • ميني جيم • مجتمع الأساطير</span>
+          </div>
+
+          <!-- Kinetic Title -->
+          <h1 class="font-cinzel font-black text-5xl sm:text-7xl xl:text-8xl tracking-wider gold-shimmer leading-none mb-4">
+            HydraKante
+          </h1>
+
+          <!-- Slogan -->
+          <p class="text-xl sm:text-3xl font-black text-parchment mb-2" data-i18n="hero_slogan">
+            مرحباً بكم في مجتمع HydraKante
+          </p>
+          <p class="font-cinzel text-xs sm:text-sm tracking-[0.22em] uppercase text-agedParchment/85 mb-8">
+            Welcome to HydraKante community
+          </p>
+
+          <!-- Magnetic CTA Buttons -->
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3.5">
+            <a href="#live"
+               class="magnetic inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-hoodRed via-crimsonGlow to-hoodRed text-parchment font-black text-base border border-brightGold/45 shadow-xl shadow-crimsonGlow/30 hover:scale-105 active:scale-95 transition-all">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <span data-i18n="cta_watch">شاهد البث المباشر</span>
+            </a>
+
+            <a href="#game"
+               class="magnetic inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-b from-parchment to-agedParchment text-tribalBrown font-black text-base border-2 border-tribalBrown shadow-xl hover:brightness-105 hover:scale-105 active:scale-95 transition-all">
+              <span>🔨</span>
+              <span data-i18n="cta_play">العب اضرب الفار</span>
+            </a>
+
+            <a href="#support"
+               class="magnetic inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-darkCrimson/75 hover:bg-hoodRed/45 text-brightGold font-extrabold text-base border border-stitchGold/50 transition-all hover:scale-105 active:scale-95">
+              <span>💛</span>
+              <span data-i18n="cta_support">الدعم</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right: 3D Mouse-Tilt Medallion Showcase -->
+        <div class="lg:col-span-5 flex items-center justify-center relative py-6">
+          <!-- Rotating Outer Rune Halo -->
+          <div class="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border border-dashed border-stitchGold/35 spin-slow pointer-events-none"></div>
+          <div class="absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full border border-crimsonGlow/25 spin-reverse pointer-events-none"></div>
+
+          <!-- 3D Interactive Medallion -->
+          <div id="hero-medallion-stage" class="medallion-stage relative w-60 h-60 sm:w-76 sm:h-76 flex items-center justify-center">
+            <div id="hero-medallion-tilt" class="medallion-tilt relative w-60 h-60 sm:w-72 sm:h-72 rounded-full drop-shadow-[0_0_45px_rgba(224,36,36,0.5)]">
+              <svg class="w-full h-full"><use href="#hydra-medallion-svg"/></svg>
+              <div id="medallion-glare" class="medallion-glare"></div>
+            </div>
+          </div>
+
+          <!-- Orbiting Floating Glass Pills -->
+          <a href="#live" class="float-slow absolute top-2 start-2 sm:start-4 glass-nav px-3.5 py-2 rounded-2xl flex items-center gap-2 text-xs font-extrabold text-parchment border border-[#53fc18]/45">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#53fc18] animate-pulse"></span>
+            <span>Kick Live</span>
+          </a>
+
+          <a href="#support" class="float-delayed absolute bottom-4 end-2 sm:end-4 glass-nav px-3.5 py-2 rounded-2xl flex items-center gap-2 text-xs font-extrabold text-brightGold border border-stitchGold/50">
+            <span>⚡</span>
+            <span>Dokan Tip</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         INFINITE KINETIC MARQUEE
+         ========================================== -->
+    <div class="marquee-wrap relative overflow-hidden py-3.5 border-y border-stitchGold/35 bg-gradient-to-r from-darkCrimson/90 via-hoodRed/35 to-darkCrimson/90 my-6">
+      <div class="marquee-track flex items-center gap-10 font-cinzel font-black text-sm sm:text-base tracking-[0.2em] text-parchment">
+        <span class="flex items-center gap-10 px-5">
+          <span>HYDRAKANTE COMMUNITY</span><span class="text-brightGold">✦</span>
+          <span>KICK.COM/HYDRAKANTE</span><span class="text-brightGold">✦</span>
+          <span>WHAC-A-HYDRA</span><span class="text-brightGold">✦</span>
+          <span>DOKAN SUPPORT</span><span class="text-brightGold">✦</span>
+        </span>
+        <span class="flex items-center gap-10 px-5" aria-hidden="true">
+          <span>HYDRAKANTE COMMUNITY</span><span class="text-brightGold">✦</span>
+          <span>KICK.COM/HYDRAKANTE</span><span class="text-brightGold">✦</span>
+          <span>WHAC-A-HYDRA</span><span class="text-brightGold">✦</span>
+          <span>DOKAN SUPPORT</span><span class="text-brightGold">✦</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         2. LIVE STREAM & CHAT HUB (#live)
+         ========================================== -->
+    <section id="live" class="py-16 sm:py-20 px-4 reveal">
+      <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
+          <div>
+            <span class="text-xs font-black uppercase tracking-[0.2em] text-stitchGold" data-i18n="live_kicker">البث المباشر</span>
+            <h2 class="text-3xl sm:text-4xl font-black text-parchment mt-1 flex items-center gap-3">
+              <span data-i18n="live_title">شاشة البث والشات المباشر</span>
+              <span class="px-2.5 py-0.5 rounded-lg bg-[#53fc18]/15 border border-[#53fc18]/45 text-[#53fc18] text-xs font-black">KICK</span>
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="cinema-btn" type="button"
+              class="magnetic inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-darkCrimson/80 hover:bg-hoodRed/50 border border-stitchGold/40 text-xs sm:text-sm font-extrabold text-parchment transition-all">
+              <span>🎬</span>
+              <span id="cinema-label" data-i18n="live_cinema_on">وضع السينما (إخفاء الشات)</span>
+            </button>
+
+            <a href="https://kick.com/hydrakante" target="_blank" rel="noopener noreferrer"
+              class="magnetic inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#53fc18]/15 hover:bg-[#53fc18]/25 border border-[#53fc18]/50 text-[#53fc18] text-xs sm:text-sm font-black transition-all">
+              <span data-i18n="live_open_kick">فتح القناة</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Stream + Chat Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- Player Column -->
+          <div id="player-col" class="lg:col-span-8 flex flex-col gap-3 transition-all duration-300">
+            <div id="stream-stage" class="relative spotlight-card rounded-3xl p-2 sm:p-3 overflow-hidden">
+              <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black border border-stitchGold/25">
+                <iframe
+                  src="https://player.kick.com/hydrakante"
+                  title="HydraKante Kick Live Stream"
+                  class="w-full h-full"
+                  frameborder="0"
+                  scrolling="no"
+                  allowfullscreen="true">
+                </iframe>
+              </div>
+              <!-- Floating Hype Emojis Layer -->
+              <div id="hype-layer" class="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl"></div>
+            </div>
+
+            <!-- Interactive Hype Reaction Bar -->
+            <div class="spotlight-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <span class="text-xs sm:text-sm font-extrabold text-agedParchment" data-i18n="hype_label">تفاعل مع البث:</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-emoji="🔥" class="hype-btn magnetic inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-darkCrimson/80 hover:bg-hoodRed/60 border border-stitchGold/35 text-sm font-black transition-all active:scale-90">
+                  <span>🔥</span><span class="hype-count text-xs text-brightGold">128</span>
+                </button>
+                <button type="button" data-emoji="👑" class="hype-btn magnetic inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-darkCrimson/80 hover:bg-hoodRed/60 border border-stitchGold/35 text-sm font-black transition-all active:scale-90">
+                  <span>👑</span><span class="hype-count text-xs text-brightGold">84</span>
+                </button>
+                <button type="button" data-emoji="🐹" class="hype-btn magnetic inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-darkCrimson/80 hover:bg-hoodRed/60 border border-stitchGold/35 text-sm font-black transition-all active:scale-90">
+                  <span>🐹</span><span class="hype-count text-xs text-brightGold">96</span>
+                </button>
+                <button type="button" data-emoji="❤️" class="hype-btn magnetic inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-darkCrimson/80 hover:bg-hoodRed/60 border border-stitchGold/35 text-sm font-black transition-all active:scale-90">
+                  <span>❤️</span><span class="hype-count text-xs text-brightGold">142</span>
+                </button>
+                <button type="button" data-emoji="⚡" class="hype-btn magnetic inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-darkCrimson/80 hover:bg-hoodRed/60 border border-stitchGold/35 text-sm font-black transition-all active:scale-90">
+                  <span>⚡</span><span class="hype-count text-xs text-brightGold">63</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat Column -->
+          <div id="chat-col" class="lg:col-span-4 spotlight-card rounded-3xl p-2 sm:p-3 flex flex-col">
+            <div class="flex items-center justify-between px-3 py-2 mb-2 border-b border-stitchGold/25">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#53fc18]"></span>
+                <span class="text-sm font-black text-parchment" data-i18n="chat_title">شات البث</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="reload-chat-btn" type="button" title="Reload Chat"
+                  class="px-2.5 py-1 rounded-lg bg-darkCrimson/80 hover:bg-hoodRed/50 border border-stitchGold/30 text-[11px] font-bold text-parchment transition-colors">
+                  ↻ <span data-i18n="chat_reload">تحديث</span>
+                </button>
+                <a href="https://kick.com/popout/hydrakante/chat" target="_blank" rel="noopener noreferrer"
+                  class="px-2.5 py-1 rounded-lg bg-hoodRed/35 hover:bg-hoodRed/65 border border-stitchGold/40 text-[11px] font-bold text-brightGold transition-colors">
+                  ↗ <span data-i18n="chat_popout">نافذة</span>
+                </a>
+              </div>
+            </div>
+            <div class="relative flex-1 min-h-[420px] rounded-2xl overflow-hidden bg-[#0b0e0f] border border-stitchGold/20">
+              <iframe
+                id="kick-chat-iframe"
+                src="https://kick.com/popout/hydrakante/chat"
+                title="HydraKante Kick Live Chat"
+                class="w-full h-full min-h-[420px] border-0"
+                frameborder="0"
+                allowtransparency="true">
+              </iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         3. WHAC-A-HYDRA MINI-GAME (#game)
+         ========================================== -->
+    <section id="game" class="py-16 sm:py-20 px-4 reveal">
+      <div class="max-w-5xl mx-auto">
+        <div class="text-center mb-8">
+          <span class="text-xs font-black uppercase tracking-[0.2em] text-stitchGold" data-i18n="game_kicker">ميني جيم الكميونتي</span>
+          <h2 class="text-3xl sm:text-5xl font-black text-parchment mt-1 mb-2" data-i18n="game_title">
+            اضرب الفار — Whac-A-Hydra 🔨
+          </h2>
+          <p class="text-agedParchment text-sm sm:text-base max-w-2xl mx-auto" data-i18n="game_desc">
+            اضرب فار HydraKante الأحمر (+10) والذهبي الأسطوري (+30) وابعد عن القنابل القرمزية (-15)!
+          </p>
+        </div>
+
+        <div class="spotlight-card rounded-3xl p-4 sm:p-7">
+          <!-- Controls Row -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <!-- Difficulty Pills -->
+            <div class="flex items-center gap-1.5 bg-deepBlack/85 p-1.5 rounded-2xl border border-stitchGold/30">
+              <button type="button" data-diff="easy" class="diff-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black text-agedParchment hover:text-parchment transition-all" data-i18n="diff_easy">سهل</button>
+              <button type="button" data-diff="normal" class="diff-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-hoodRed text-parchment shadow transition-all" data-i18n="diff_normal">عادي</button>
+              <button type="button" data-diff="insane" class="diff-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black text-agedParchment hover:text-parchment transition-all" data-i18n="diff_insane">جنوني 🔥</button>
+            </div>
+
+            <!-- Start / Restart -->
+            <button id="game-start-top" type="button"
+              class="magnetic px-6 py-2 rounded-xl bg-gradient-to-r from-stitchGold to-brightGold text-tribalBrown font-black text-sm shadow-lg hover:brightness-110 active:scale-95 transition-all"
+              data-i18n="game_start">
+              ابدأ اللعبة
+            </button>
+          </div>
+
+          <!-- HUD Stats + Combo Meter -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <div class="bg-deepBlack/85 border border-stitchGold/25 rounded-2xl p-3 text-center">
+              <div class="text-xs font-bold text-stitchGold" data-i18n="hud_score">النقاط</div>
+              <div id="hud-score" class="text-2xl sm:text-3xl font-black text-parchment">0</div>
+            </div>
+            <div class="bg-deepBlack/85 border border-stitchGold/25 rounded-2xl p-3 text-center">
+              <div class="text-xs font-bold text-stitchGold" data-i18n="hud_combo">الكومبو</div>
+              <div id="hud-combo" class="text-2xl sm:text-3xl font-black text-brightGold">x1</div>
+            </div>
+            <div class="bg-deepBlack/85 border border-stitchGold/25 rounded-2xl p-3 text-center">
+              <div class="text-xs font-bold text-stitchGold" data-i18n="hud_time">الوقت</div>
+              <div id="hud-time" class="text-2xl sm:text-3xl font-black text-crimsonGlow">30s</div>
+            </div>
+            <div class="bg-deepBlack/85 border border-stitchGold/25 rounded-2xl p-3 text-center">
+              <div class="text-xs font-bold text-stitchGold" data-i18n="hud_best">أعلى سكور</div>
+              <div id="hud-best" class="text-2xl sm:text-3xl font-black text-parchment">0</div>
+            </div>
+          </div>
+
+          <!-- Combo Multiplier Progress Bar -->
+          <div class="w-full h-2 rounded-full bg-deepBlack/90 border border-stitchGold/25 overflow-hidden mb-5">
+            <div id="combo-bar" class="h-full w-0 bg-gradient-to-r from-hoodRed via-stitchGold to-brightGold transition-all duration-200"></div>
+          </div>
+
+          <!-- 3x3 Arcade Board -->
+          <div id="arcade-board" class="arcade-board rounded-3xl p-4 sm:p-6">
+            <div id="burrows-grid" class="grid grid-cols-3 gap-3 sm:gap-5 max-w-2xl mx-auto"></div>
+
+            <!-- Start / Game Over Overlay -->
+            <div id="game-overlay" class="absolute inset-0 z-30 rounded-3xl bg-deepBlack/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center transition-opacity duration-300">
+              <div class="w-20 h-20 mb-3">
+                <svg class="w-full h-full"><use href="#hydra-medallion-svg"/></svg>
+              </div>
+              <h3 id="overlay-title" class="text-2xl sm:text-3xl font-black text-parchment mb-2" data-i18n="overlay_ready_title">جاهز تضرب الفار؟</h3>
+              <p id="overlay-sub" class="text-sm sm:text-base text-agedParchment max-w-md mb-5" data-i18n="overlay_ready_sub">
+                قدامك 30 ثانية تجمع فيهم أعلى كومبو وتكسر الرقم القياسي!
+              </p>
+              <button id="overlay-start-btn" type="button"
+                class="magnetic px-8 py-3.5 rounded-2xl bg-gradient-to-r from-hoodRed to-crimsonGlow text-parchment font-black text-base border border-brightGold/50 shadow-xl shadow-crimsonGlow/30 hover:scale-105 active:scale-95 transition-all"
+                data-i18n="game_start_now">
+                ابدأ التحدي 🔨
+              </button>
+            </div>
+          </div>
+
+          <!-- Target Legend -->
+          <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-8 mt-5 text-xs sm:text-sm font-bold text-agedParchment">
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-hoodRed inline-block"></span><span data-i18n="leg_normal">فار هيدرا (+10)</span></span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-brightGold inline-block"></span><span data-i18n="leg_gold">فار ذهبي (+30)</span></span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-crimsonGlow inline-block"></span><span data-i18n="leg_bomb">قنبلة (-15)</span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         4. SUPPORT / DONATIONS (DOKAN TIP) (#support)
+         ========================================== -->
+    <section id="support" class="py-16 sm:py-20 px-4 reveal">
+      <div class="max-w-4xl mx-auto">
+        <div class="beam-card shadow-2xl shadow-hoodRed/30">
+          <div class="beam-card-inner spotlight-card p-8 sm:p-11 relative overflow-hidden">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-start">
+              <div class="max-w-xl">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-stitchGold/20 border border-brightGold/50 text-brightGold text-xs font-black mb-4">
+                  <span>🪙</span>
+                  <span data-i18n="support_badge">دعم الكميونتي</span>
+                </div>
+                <h2 class="text-3xl sm:text-4xl font-black gold-shimmer mb-3" data-i18n="support_title">
+                  ادعم البث عبر Dokan Tip
+                </h2>
+                <p class="text-agedParchment text-sm sm:text-base leading-relaxed" data-i18n="support_desc">
+                  دعمك بيساعدنا نرفع جودة البث ونعمل فعاليات وجوائز للكميونتي. شكراً من القلب لكل أسطورة!
+                </p>
+              </div>
+
+              <a href="https://tip.dokan.sa/hydrakante" target="_blank" rel="noopener noreferrer"
+                class="magnetic shrink-0 inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-stitchGold via-brightGold to-stitchGold text-tribalBrown font-black text-lg shadow-xl shadow-stitchGold/30 hover:scale-105 active:scale-95 transition-all">
+                <span>⚡</span>
+                <span data-i18n="support_btn">ادعم الآن على Dokan</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         5. SOCIAL ARENA — ساحة التواصل (#socials)
+         ========================================== -->
+    <section id="socials" class="py-16 sm:py-20 px-4 reveal">
+      <div class="max-w-6xl mx-auto">
+        <!-- Section Header -->
+        <div class="flex items-end justify-between gap-4 pb-5">
+          <div>
+            <div class="flex flex-wrap items-baseline gap-3">
+              <h2 class="text-3xl sm:text-4xl font-black text-parchment tracking-tight" data-i18n="arena_title">
+                ساحة التواصل
+              </h2>
+              <span class="font-cinzel text-[11px] sm:text-xs font-bold tracking-[0.24em] uppercase text-agedParchment/55">
+                SOCIAL ARENA
+              </span>
+            </div>
+            <p class="text-sm sm:text-base text-agedParchment/80 font-semibold mt-1" data-i18n="arena_sub">
+              كل المنصات في مكان واحد.
+            </p>
+          </div>
+        </div>
+        <div class="arena-divider mb-8"></div>
+
+        <!-- Bento Grid (2 columns desktop, 1 column mobile) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <!-- Featured Full-Width Card (Top Row, spans 2 cols) — KICK -->
+          <a href="https://kick.com/hydrakante" target="_blank" rel="noopener noreferrer"
+             class="md:col-span-2 spotlight-card arena-card arena-card-featured rounded-3xl p-5 sm:p-7 flex items-center justify-between gap-4 sm:gap-6 group">
+            <!-- Start Side: Icon Box + Info -->
+            <div class="flex items-center gap-4 sm:gap-6 min-w-0">
+              <!-- Rounded-Square Icon Container with Corner Dot -->
+              <div class="arena-icon-box shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center">
+                <span class="absolute -top-1 -start-1 w-3 h-3 rounded-full bg-deepBlack border border-stitchGold/70 flex items-center justify-center">
+                  <span class="w-1.5 h-1.5 rounded-full bg-brightGold"></span>
+                </span>
+                <svg class="w-8 h-8 sm:w-10 sm:h-10 text-parchment group-hover:text-brightGold transition-colors" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3 3h6v6h3V6h3V3h6v6h-3v3h-3v3h3v3h3v3h-6v-3h-3v-3H9v6H3V3z"/>
+                </svg>
+              </div>
+
+              <!-- Platform Details -->
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2.5 mb-1.5">
+                  <span class="font-cinzel text-xs font-bold tracking-[0.18em] text-stitchGold">KICK ♦</span>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-stitchGold to-brightGold text-tribalBrown text-[11px] font-black shadow-sm">
+                    <span>★</span>
+                    <span data-i18n="arena_primary">الأساسية</span>
+                  </span>
+                </div>
+
+                <h3 class="text-2xl sm:text-3xl font-black text-parchment tracking-tight truncate">
+                  HydraKante
+                </h3>
+
+                <div class="flex flex-wrap items-center gap-2.5 mt-2.5">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-deepBlack/85 border border-stitchGold/30 text-xs font-bold text-parchment">
+                    <span class="w-2 h-2 rounded-full bg-[#53fc18] animate-pulse"></span>
+                    <span>kick.com/hydrakante</span>
+                  </span>
+                  <span class="text-xs sm:text-sm font-bold text-agedParchment/75" data-i18n="arena_main_stream">
+                    البث الأساسي
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Far End Side: Circular Arrow Button + Follow Label -->
+            <div class="shrink-0 flex flex-col items-center gap-1.5">
+              <div class="arena-arrow-circle w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-parchment group-hover:text-brightGold">
+                <svg class="arena-arrow-icon w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l6 6m-6-6l6-6"/>
+                </svg>
+              </div>
+              <span class="text-[11px] font-bold text-agedParchment/75 group-hover:text-brightGold transition-colors" data-i18n="arena_follow">
+                تابع
+              </span>
+            </div>
+
+            <!-- Bottom Golden Accent Bar -->
+            <div class="arena-bottom-bar"></div>
+          </a>
+
+          <!-- Row 2, Card 1 — TIKTOK -->
+          <a href="https://www.tiktok.com/@HydraKante" target="_blank" rel="noopener noreferrer"
+             class="spotlight-card arena-card rounded-3xl p-5 sm:p-6 flex items-center justify-between gap-4 group">
+            <div class="flex items-center gap-4 min-w-0">
+              <div class="arena-icon-box shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center">
+                <span class="absolute -top-1 -start-1 w-3 h-3 rounded-full bg-deepBlack border border-stitchGold/70 flex items-center justify-center">
+                  <span class="w-1.5 h-1.5 rounded-full bg-brightGold"></span>
+                </span>
+                <svg class="w-7 h-7 sm:w-8 sm:h-8 text-parchment group-hover:text-brightGold transition-colors" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.33 6.33 0 005 20.1a6.34 6.34 0 0010.86-4.43v-7a8.16 8.16 0 004.77 1.52v-3.4a4.85 4.85 0 01-1-.1z"/>
+                </svg>
+              </div>
+
+              <div class="min-w-0">
+                <div class="font-cinzel text-[11px] font-bold tracking-[0.18em] text-stitchGold mb-1">
+                  TIKTOK ♦
+                </div>
+                <h3 class="text-xl sm:text-2xl font-black text-parchment truncate">
+                  @HydraKante
+                </h3>
+                <div class="flex flex-wrap items-center gap-2 mt-2">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-deepBlack/85 border border-stitchGold/25 text-[11px] font-bold text-parchment">
+                    TikTok
+                  </span>
+                  <span class="text-xs font-bold text-agedParchment/75" data-i18n="arena_clips">
+                    المقاطع
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="shrink-0 flex flex-col items-center gap-1.5">
+              <div class="arena-arrow-circle w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-parchment group-hover:text-brightGold">
+                <svg class="arena-arrow-icon w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l6 6m-6-6l6-6"/>
+                </svg>
+              </div>
+              <span class="text-[11px] font-bold text-agedParchment/75 group-hover:text-brightGold transition-colors" data-i18n="arena_follow">
+                تابع
+              </span>
+            </div>
+
+            <div class="arena-bottom-bar"></div>
+          </a>
+
+          <!-- Row 2, Card 2 — X -->
+          <a href="https://x.com/HydraKante" target="_blank" rel="noopener noreferrer"
+             class="spotlight-card arena-card rounded-3xl p-5 sm:p-6 flex items-center justify-between gap-4 group">
+            <div class="flex items-center gap-4 min-w-0">
+              <div class="arena-icon-box shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center">
+                <span class="absolute -top-1 -start-1 w-3 h-3 rounded-full bg-deepBlack border border-stitchGold/70 flex items-center justify-center">
+                  <span class="w-1.5 h-1.5 rounded-full bg-brightGold"></span>
+                </span>
+                <svg class="w-6 h-6 sm:w-7 sm:h-7 text-parchment group-hover:text-brightGold transition-colors" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                </svg>
+              </div>
+
+              <div class="min-w-0">
+                <div class="font-cinzel text-[11px] font-bold tracking-[0.18em] text-stitchGold mb-1">
+                  X ♦
+                </div>
+                <h3 class="text-xl sm:text-2xl font-black text-parchment truncate">
+                  @HydraKante
+                </h3>
+                <div class="flex flex-wrap items-center gap-2 mt-2">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-deepBlack/85 border border-stitchGold/25 text-[11px] font-bold text-parchment">
+                    X / Twitter
+                  </span>
+                  <span class="text-xs font-bold text-agedParchment/75" data-i18n="arena_news">
+                    الأخبار
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="shrink-0 flex flex-col items-center gap-1.5">
+              <div class="arena-arrow-circle w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-parchment group-hover:text-brightGold">
+                <svg class="arena-arrow-icon w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0l6 6m-6-6l6-6"/>
+                </svg>
+              </div>
+              <span class="text-[11px] font-bold text-agedParchment/75 group-hover:text-brightGold transition-colors" data-i18n="arena_follow">
+                تابع
+              </span>
+            </div>
+
+            <div class="arena-bottom-bar"></div>
+          </a>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==========================================
+       6. FOOTER
+       ========================================== -->
+  <footer class="relative z-10 border-t border-stitchGold/25 bg-deepBlack/90 py-9 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full overflow-hidden">
+          <svg class="w-full h-full"><use href="#hydra-medallion-svg"/></svg>
+        </div>
+        <div>
+          <div class="font-cinzel font-black text-base text-parchment">HYDRAKANTE</div>
+          <div class="text-xs text-agedParchment/70">© 2026 HydraKante Community</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-5 text-xs sm:text-sm font-bold text-agedParchment">
+        <a href="#home" class="hover:text-brightGold transition-colors" data-i18n="nav_home">الرئيسية</a>
+        <a href="#live" class="hover:text-brightGold transition-colors" data-i18n="nav_live">البث المباشر</a>
+        <a href="#game" class="hover:text-brightGold transition-colors" data-i18n="nav_game">اضرب الفار</a>
+        <a href="#support" class="hover:text-brightGold transition-colors" data-i18n="nav_support">الدعم</a>
+        <a href="#socials" class="hover:text-brightGold transition-colors" data-i18n="nav_socials">الحسابات</a>
+      </div>
+
+      <button id="back-to-top" type="button"
+        class="magnetic px-4 py-2 rounded-xl bg-darkCrimson/80 hover:bg-hoodRed/60 border border-stitchGold/40 text-xs font-black text-brightGold transition-all">
+        ↑ <span data-i18n="back_top">للأعلى</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="glass-nav px-5 py-3 rounded-2xl border border-brightGold/60 text-sm font-black text-brightGold flex items-center gap-2 shadow-2xl">
+    <span>✅</span>
+    <span id="toast-msg" data-i18n="toast_copied">تم نسخ الرابط!</span>
+  </div>
+
+  <!-- ==========================================
+       FULL INTERACTIVE ENGINE
+       ========================================== -->
+  <script>
+    /* ==========================================
+       1. BILINGUAL DICTIONARY (AR / EN)
+       ========================================== */
+    const i18n = {
+      ar: {
+        nav_sub: 'مجتمع الكميونتي',
+        nav_home: 'الرئيسية',
+        nav_live: 'البث المباشر',
+        nav_game: 'اضرب الفار',
+        nav_support: 'الدعم',
+        nav_socials: 'ساحة التواصل',
+        nav_live_pill: 'LIVE ON KICK',
+        hero_badge: 'البث المباشر • ميني جيم • مجتمع الأساطير',
+        hero_slogan: 'مرحباً بكم في مجتمع HydraKante',
+        cta_watch: 'شاهد البث المباشر',
+        cta_play: 'العب اضرب الفار',
+        cta_support: 'الدعم',
+        live_kicker: 'البث المباشر',
+        live_title: 'شاشة البث والشات المباشر',
+        live_cinema_on: 'وضع السينما (إخفاء الشات)',
+        live_cinema_off: 'إظهار الشات',
+        live_open_kick: 'فتح القناة',
+        hype_label: 'تفاعل مع البث:',
+        chat_title: 'شات البث',
+        chat_reload: 'تحديث',
+        chat_popout: 'نافذة',
+        game_kicker: 'ميني جيم الكميونتي',
+        game_title: 'اضرب الفار — Whac-A-Hydra 🔨',
+        game_desc: 'اضرب فار HydraKante الأحمر (+10) والذهبي الأسطوري (+30) وابعد عن القنابل القرمزية (-15)!',
+        diff_easy: 'سهل',
+        diff_normal: 'عادي',
+        diff_insane: 'جنوني 🔥',
+        game_start: 'ابدأ اللعبة',
+        game_restart: 'إعادة اللعب',
+        hud_score: 'النقاط',
+        hud_combo: 'الكومبو',
+        hud_time: 'الوقت',
+        hud_best: 'أعلى سكور',
+        overlay_ready_title: 'جاهز تضرب الفار؟',
+        overlay_ready_sub: 'قدامك 30 ثانية تجمع فيهم أعلى كومبو وتكسر الرقم القياسي!',
+        game_start_now: 'ابدأ التحدي 🔨',
+        game_over: 'انتهى الوقت!',
+        game_again: 'العب مرة تانية 🔨',
+        leg_normal: 'فار هيدرا (+10)',
+        leg_gold: 'فار ذهبي (+30)',
+        leg_bomb: 'قنبلة (-15)',
+        support_badge: 'دعم الكميونتي',
+        support_title: 'ادعم البث عبر Dokan Tip',
+        support_desc: 'دعمك بيساعدنا نرفع جودة البث ونعمل فعاليات وجوائز للكميونتي. شكراً من القلب لكل أسطورة!',
+        support_btn: 'ادعم الآن على Dokan',
+        arena_title: 'ساحة التواصل',
+        arena_sub: 'كل المنصات في مكان واحد.',
+        arena_primary: 'الأساسية',
+        arena_main_stream: 'البث الأساسي',
+        arena_clips: 'المقاطع',
+        arena_news: 'الأخبار',
+        arena_follow: 'تابع',
+        back_top: 'للأعلى',
+        toast_copied: 'تم نسخ الرابط!',
+        pop_hit: 'كفو!',
+        pop_gold: 'أسطوري!',
+        pop_bomb: 'بوووم!',
+        rank_legend: 'أسطورة HydraKante 👑',
+        rank_fast: 'يد سريعة ⚡',
+        rank_sleepy: 'مطرقة نعسانة 😴',
+      },
+      en: {
+        nav_sub: 'Community Hub',
+        nav_home: 'Home',
+        nav_live: 'Live Stream',
+        nav_game: 'Whac-A-Hydra',
+        nav_support: 'Support',
+        nav_socials: 'Social Arena',
+        nav_live_pill: 'LIVE ON KICK',
+        hero_badge: 'Live Stream • Mini-Game • Community',
+        hero_slogan: 'Welcome to HydraKante community',
+        cta_watch: 'Watch Live',
+        cta_play: 'Play Whac-A-Hydra',
+        cta_support: 'Support',
+        live_kicker: 'LIVE BROADCAST',
+        live_title: 'Live Stream & Chat Hub',
+        live_cinema_on: 'Cinema Mode (Hide Chat)',
+        live_cinema_off: 'Show Chat',
+        live_open_kick: 'Open on Kick',
+        hype_label: 'Drop Stream Hype:',
+        chat_title: 'Live Chat',
+        chat_reload: 'Reload',
+        chat_popout: 'Popout',
+        game_kicker: 'COMMUNITY MINI-GAME',
+        game_title: 'Whac-A-Hydra 🔨',
+        game_desc: 'Whack the red-hooded Hydra Rodent (+10) & Mythic Golden (+30) — dodge the Crimson Bombs (-15)!',
+        diff_easy: 'Easy',
+        diff_normal: 'Normal',
+        diff_insane: 'Insane 🔥',
+        game_start: 'Start Game',
+        game_restart: 'Restart',
+        hud_score: 'Score',
+        hud_combo: 'Combo',
+        hud_time: 'Time',
+        hud_best: 'Best Score',
+        overlay_ready_title: 'Ready to Whack?',
+        overlay_ready_sub: 'You have 30 seconds to build insane combos and claim the High Score!',
+        game_start_now: 'Start Challenge 🔨',
+        game_over: "Time's Up!",
+        game_again: 'Play Again 🔨',
+        leg_normal: 'Hydra Rodent (+10)',
+        leg_gold: 'Golden Rodent (+30)',
+        leg_bomb: 'Crimson Bomb (-15)',
+        support_badge: 'COMMUNITY SUPPORT',
+        support_title: 'Support via Dokan Tip',
+        support_desc: 'Your support powers stream upgrades, community events, and giveaways. Huge love to every legend!',
+        support_btn: 'Tip Now on Dokan',
+        arena_title: 'Social Arena',
+        arena_sub: 'All platforms in one place.',
+        arena_primary: 'PRIMARY',
+        arena_main_stream: 'Main Stream',
+        arena_clips: 'Clips',
+        arena_news: 'News',
+        arena_follow: 'Follow',
+        back_top: 'Top',
+        toast_copied: 'Link Copied!',
+        pop_hit: 'BONK!',
+        pop_gold: 'MYTHIC!',
+        pop_bomb: 'BOOM!',
+        rank_legend: 'HydraKante Legend 👑',
+        rank_fast: 'Lightning Hands ⚡',
+        rank_sleepy: 'Sleepy Mallet 😴',
+      }
+    };
+
+    let currentLang = 'ar';
+    let sfxEnabled = true;
+    let cinemaMode = false;
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('lang-btn-text').textContent = lang === 'ar' ? 'EN' : 'عربي';
+
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang][key]) el.textContent = i18n[lang][key];
+      });
+
+      document.getElementById('cinema-label').textContent = cinemaMode
+        ? i18n[lang].live_cinema_off
+        : i18n[lang].live_cinema_on;
+    }
+
+    /* ==========================================
+       2. WEB AUDIO API SFX ENGINE
+       ========================================== */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!sfxEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.05);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.06);
+      } else if (type === 'hype') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.09);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now); osc.stop(now + 0.1);
+      } else if (type === 'bonk') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(105, now + 0.12);
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.13);
+        osc.start(now); osc.stop(now + 0.14);
+      } else if (type === 'gold') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.06);
+        osc.frequency.setValueAtTime(1174.66, now + 0.13);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+        osc.start(now); osc.stop(now + 0.29);
+      } else if (type === 'bomb') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(35, now + 0.26);
+        gain.gain.setValueAtTime(0.34, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+        osc.start(now); osc.stop(now + 0.29);
+      } else if (type === 'gameover') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(349.23, now + 0.12);
+        osc.frequency.setValueAtTime(293.66, now + 0.24);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+        osc.start(now); osc.stop(now + 0.46);
+      }
+    }
+
+    /* ==========================================
+       3. PRELOADER, SCROLL BAR & ACTIVE NAV
+       ========================================== */
+    window.addEventListener('load', () => {
+      const preloader = document.getElementById('preloader');
+      setTimeout(() => {
+        preloader.classList.add('opening');
+        setTimeout(() => preloader.classList.add('done'), 750);
+      }, 1050);
+    });
+
+    const scrollProgress = document.getElementById('scroll-progress');
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      scrollProgress.style.width = `${docHeight > 0 ? (scrollTop / docHeight) * 100 : 0}%`;
+    }, { passive: true });
+
+    // Scroll Reveal & Active Nav Link
+    const revealObs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) e.target.classList.add('visible');
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach((el) => revealObs.observe(el));
+
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const navObs = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) {
+          navLinks.forEach((l) => l.classList.toggle('active', l.getAttribute('href') === `#${e.target.id}`));
+        }
+      });
+    }, { threshold: 0.4 });
+    sections.forEach((s) => navObs.observe(s));
+
+    /* ==========================================
+       4. INTERACTIVE AMBIENT EMBERS CANVAS
+       ========================================== */
+    (function initAmbientCanvas() {
+      const canvas = document.getElementById('ambient-canvas');
+      const ctx = canvas.getContext('2d');
+      let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      const particles = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      window.addEventListener('mousemove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      }, { passive: true });
+
+      const count = Math.min(60, Math.floor(window.innerWidth / 22));
+      for (let i = 0; i < count; i++) {
+        const isCrimson = Math.random() < 0.35;
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 2.4 + 0.7,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: -Math.random() * 0.55 - 0.15,
+          alpha: Math.random() * 0.55 + 0.15,
+          color: isCrimson ? '224, 36, 36' : '247, 208, 112',
+        });
+      }
+
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const p of particles) {
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 130 && dist > 0) {
+            p.x += (dx / dist) * 0.8;
+            p.y += (dy / dist) * 0.8;
+          }
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y < -12) {
+            p.y = canvas.height + 12;
+            p.x = Math.random() * canvas.width;
+          }
+          if (p.x < -12) p.x = canvas.width + 12;
+          if (p.x > canvas.width + 12) p.x = -12;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    /* ==========================================
+       5. CUSTOM CURSOR, MAGNETIC BUTTONS & 3D TILT
+       ========================================== */
+    const isDesktopPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const ratCursor = document.getElementById('rat-cursor');
+    const ratInner = ratCursor.querySelector('.rat-inner');
+    const malletCursor = document.getElementById('mallet-cursor');
+    let overBoard = false;
+
+    if (isDesktopPointer) {
+      document.body.classList.add('custom-cursor-enabled');
+      let mx = -100, my = -100, rx = -100, ry = -100;
+      let isHoveringInteractive = false;
+
+      window.addEventListener('mousemove', (e) => {
+        mx = e.clientX;
+        my = e.clientY;
+        malletCursor.style.left = `${mx}px`;
+        malletCursor.style.top = `${my}px`;
+        if (!overBoard) {
+          ratCursor.style.opacity = '1';
+        }
+      });
+
+      function animateRatCursor() {
+        const vx = mx - rx;
+        rx += vx * 0.24;
+        ry += (my - ry) * 0.24;
+        ratCursor.style.left = `${rx}px`;
+        ratCursor.style.top = `${ry}px`;
+
+        const baseTilt = isHoveringInteractive ? -8 : 0;
+        const dynamicTilt = Math.max(-22, Math.min(22, vx * 0.45)) + baseTilt;
+        ratInner.style.setProperty('--tilt', `${dynamicTilt.toFixed(1)}deg`);
+
+        requestAnimationFrame(animateRatCursor);
+      }
+      animateRatCursor();
+
+      window.addEventListener('mousedown', (e) => {
+        ratCursor.classList.add('clicking');
+        const spark = document.createElement('div');
+        spark.className = 'click-spark';
+        spark.style.left = `${e.clientX}px`;
+        spark.style.top = `${e.clientY}px`;
+        document.body.appendChild(spark);
+        setTimeout(() => spark.remove(), 480);
+
+        for (let i = 0; i < 6; i++) {
+          const p = document.createElement('div');
+          p.className = 'click-particle';
+          const angle = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.4;
+          const dist = 22 + Math.random() * 18;
+          p.style.left = `${e.clientX}px`;
+          p.style.top = `${e.clientY}px`;
+          p.style.background = i % 2 === 0 ? '#F7D070' : '#E02424';
+          p.style.setProperty('--px', `${Math.cos(angle) * dist}px`);
+          p.style.setProperty('--py', `${Math.sin(angle) * dist}px`);
+          document.body.appendChild(p);
+          setTimeout(() => p.remove(), 460);
+        }
+      });
+      window.addEventListener('mouseup', () => ratCursor.classList.remove('clicking'));
+
+      document.querySelectorAll('a, button, input, .spotlight-card').forEach((el) => {
+        el.addEventListener('mouseenter', () => {
+          isHoveringInteractive = true;
+          ratCursor.classList.add('hovering');
+        });
+        el.addEventListener('mouseleave', () => {
+          isHoveringInteractive = false;
+          ratCursor.classList.remove('hovering');
+        });
+      });
+
+      // Magnetic Buttons
+      document.querySelectorAll('.magnetic').forEach((btn) => {
+        btn.addEventListener('mousemove', (e) => {
+          const rect = btn.getBoundingClientRect();
+          const x = (e.clientX - rect.left - rect.width / 2) * 0.18;
+          const y = (e.clientY - rect.top - rect.height / 2) * 0.18;
+          btn.style.transform = `translate(${x}px, ${y}px)`;
+        });
+        btn.addEventListener('mouseleave', () => {
+          btn.style.transform = '';
+        });
+      });
+    }
+
+    // Spotlight Mouse-Tracking Glow on Cards
+    document.querySelectorAll('.spotlight-card').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      });
+    });
+
+    // Hero 3D Medallion Tilt + Dynamic Gold Glare
+    const medallionStage = document.getElementById('hero-medallion-stage');
+    const medallionTilt = document.getElementById('hero-medallion-tilt');
+    const medallionGlare = document.getElementById('medallion-glare');
+    medallionStage.addEventListener('mousemove', (e) => {
+      const rect = medallionStage.getBoundingClientRect();
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
+      const rotY = (px - 0.5) * 28;
+      const rotX = -(py - 0.5) * 28;
+      medallionTilt.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.05)`;
+      medallionGlare.style.setProperty('--gx', `${px * 100}%`);
+      medallionGlare.style.setProperty('--gy', `${py * 100}%`);
+    });
+    medallionStage.addEventListener('mouseleave', () => {
+      medallionTilt.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+    });
+
+    /* ==========================================
+       6. NAVBAR, STREAM CONTROLS, HYPE & COPY
+       ========================================== */
+    document.getElementById('lang-btn').addEventListener('click', () => {
+      playSound('click');
+      setLanguage(currentLang === 'ar' ? 'en' : 'ar');
+    });
+
+    document.getElementById('ui-sfx-btn').addEventListener('click', () => {
+      sfxEnabled = !sfxEnabled;
+      document.getElementById('ui-sfx-icon').textContent = sfxEnabled ? '🔊' : '🔇';
+      if (sfxEnabled) playSound('click');
+    });
+
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    document.getElementById('mobile-toggle').addEventListener('click', () => {
+      mobileDrawer.classList.toggle('hidden');
+    });
+    document.querySelectorAll('.mobile-link').forEach((l) => {
+      l.addEventListener('click', () => mobileDrawer.classList.add('hidden'));
+    });
+
+    document.getElementById('back-to-top').addEventListener('click', () => {
+      playSound('click');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Cinema Mode & Reload Chat
+    const playerCol = document.getElementById('player-col');
+    const chatCol = document.getElementById('chat-col');
+    document.getElementById('cinema-btn').addEventListener('click', () => {
+      playSound('click');
+      cinemaMode = !cinemaMode;
+      chatCol.classList.toggle('hidden', cinemaMode);
+      playerCol.classList.toggle('lg:col-span-8', !cinemaMode);
+      playerCol.classList.toggle('lg:col-span-12', cinemaMode);
+      document.getElementById('cinema-label').textContent = cinemaMode
+        ? i18n[currentLang].live_cinema_off
+        : i18n[currentLang].live_cinema_on;
+    });
+
+    document.getElementById('reload-chat-btn').addEventListener('click', () => {
+      playSound('click');
+      const iframe = document.getElementById('kick-chat-iframe');
+      iframe.src = iframe.src;
+    });
+
+    // Interactive Hype Reaction Bar
+    const hypeLayer = document.getElementById('hype-layer');
+    document.querySelectorAll('.hype-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playSound('hype');
+        const countEl = btn.querySelector('.hype-count');
+        countEl.textContent = parseInt(countEl.textContent, 10) + 1;
+        const emoji = btn.dataset.emoji;
+        for (let i = 0; i < 3; i++) {
+          const el = document.createElement('div');
+          el.className = 'hype-emoji';
+          el.textContent = emoji;
+          el.style.left = `${12 + Math.random() * 76}%`;
+          el.style.animationDelay = `${i * 0.08}s`;
+          hypeLayer.appendChild(el);
+          setTimeout(() => el.remove(), 1800);
+        }
+      });
+    });
+
+    // Copy Link Buttons + Toast (iframe-safe execCommand fallback)
+    const toast = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast() {
+      document.getElementById('toast-msg').textContent = i18n[currentLang].toast_copied;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playSound('click');
+        const text = btn.dataset.copy;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        showToast();
+      });
+    });
+
+    /* ==========================================
+       7. WHAC-A-HYDRA ARCADE ENGINE
+       ========================================== */
+    const arcadeBoard = document.getElementById('arcade-board');
+    const burrowsGrid = document.getElementById('burrows-grid');
+    const gameOverlay = document.getElementById('game-overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlaySub = document.getElementById('overlay-sub');
+    const overlayStartBtn = document.getElementById('overlay-start-btn');
+    const gameStartTop = document.getElementById('game-start-top');
+
+    const hudScore = document.getElementById('hud-score');
+    const hudCombo = document.getElementById('hud-combo');
+    const hudTime = document.getElementById('hud-time');
+    const hudBest = document.getElementById('hud-best');
+    const comboBar = document.getElementById('combo-bar');
+
+    const DIFFS = {
+      easy: { minStay: 950, maxStay: 1300, spawn: 780, maxActive: 2 },
+      normal: { minStay: 660, maxStay: 980, spawn: 560, maxActive: 3 },
+      insane: { minStay: 430, maxStay: 700, spawn: 380, maxActive: 4 },
+    };
+
+    let diff = 'normal';
+    let score = 0;
+    let combo = 0;
+    let timeLeft = 30;
+    let bestScore = parseInt(localStorage.getItem('hydrakante_best_score') || '0', 10);
+    let running = false;
+    let timerId = null;
+    let spawnId = null;
+    const activeSet = new Set();
+
+    function syncBestScoreUI() {
+      hudBest.textContent = bestScore;
+    }
+    syncBestScoreUI();
+
+    // Mallet Cursor Swap over Arcade Board
+    if (isDesktopPointer) {
+      arcadeBoard.addEventListener('mouseenter', () => {
+        overBoard = true;
+        ratCursor.style.opacity = '0';
+        malletCursor.style.opacity = '1';
+      });
+      arcadeBoard.addEventListener('mouseleave', () => {
+        overBoard = false;
+        malletCursor.style.opacity = '0';
+        ratCursor.style.opacity = '1';
+      });
+      arcadeBoard.addEventListener('pointerdown', () => {
+        malletCursor.classList.add('whacking');
+        setTimeout(() => malletCursor.classList.remove('whacking'), 110);
+      });
+    }
+
+    function targetSvg(type, stunned = false) {
+      if (type === 'bomb') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-lg">
+            <circle cx="60" cy="68" r="38" fill="#1c0505" stroke="#E02424" stroke-width="4"/>
+            <rect x="52" y="22" width="16" height="12" rx="3" fill="#451808"/>
+            <path d="M60 22 Q68 8 82 12" stroke="#E8D5B5" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <circle cx="84" cy="12" r="6" fill="#F7D070"/>
+            <circle cx="84" cy="12" r="3" fill="#E02424"/>
+            <text x="60" y="79" text-anchor="middle" fill="#E02424" font-size="30" font-weight="900">☠</text>
+          </svg>
+        `;
+      }
+      const gold = type === 'gold';
+      const hood = gold ? '#D9A441' : '#A81414';
+      const stroke = gold ? '#5E3D03' : '#451808';
+      const stitch = gold ? '#FFF6D1' : '#D9A441';
+      const glow = gold ? 'drop-shadow-[0_0_16px_rgba(247,208,112,0.95)]' : '';
+      const eyes = stunned
+        ? `<g stroke="#FFFFFF" stroke-width="3" stroke-linecap="round">
+             <path d="M35 46 L45 56 M45 46 L35 56"/>
+             <path d="M73 46 L83 56 M83 46 L73 56"/>
+           </g>
+           <text x="60" y="19" text-anchor="middle" font-size="16">⭐✨⭐</text>`
+        : `<circle cx="40" cy="51" r="7" fill="#0A0303"/><circle cx="38" cy="49" r="2.5" fill="#FFF"/>
+           <circle cx="78" cy="51" r="7" fill="#0A0303"/><circle cx="76" cy="49" r="2.5" fill="#FFF"/>`;
+
+      return `
+        <svg viewBox="0 0 120 120" class="w-full h-full ${glow}">
+          <path d="M14 78 C10 42, 24 14, 56 10 C80 7, 102 22, 106 50 C112 68, 114 80, 104 82 C98 84, 96 98, 92 108 L26 108 C20 98, 16 90, 14 78 Z"
+                fill="${hood}" stroke="${stroke}" stroke-width="3.5"/>
+          <ellipse cx="40" cy="51" rx="12" ry="10.5" fill="#241009" stroke="${stitch}" stroke-width="2.2" stroke-dasharray="3.5 2.5"/>
+          <ellipse cx="78" cy="51" rx="12" ry="10.5" fill="#241009" stroke="${stitch}" stroke-width="2.2" stroke-dasharray="3.5 2.5"/>
+          ${eyes}
+          <ellipse cx="59" cy="79" rx="28" ry="18" fill="#EAE0D5" stroke="${stitch}" stroke-width="2.5" stroke-dasharray="4 2.8"/>
+          <ellipse cx="59" cy="72" rx="5.5" ry="4" fill="#CF7E7E"/>
+          <path d="M50 82 Q59 87 68 82" stroke="#73473F" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+          <g stroke="#FFF" stroke-width="1.3" opacity="0.85">
+            <path d="M44 76 L22 71 M44 80 L21 81"/><path d="M74 76 L96 71 M74 80 L97 81"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    // Build 9 Burrows
+    const burrows = [];
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement('div');
+      b.className = 'burrow';
+      b.innerHTML = `<div class="target-slot"></div><div class="burrow-rim"></div>`;
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        whack(i);
+      });
+      burrowsGrid.appendChild(b);
+      burrows.push(b);
+    }
+
+    document.querySelectorAll('.diff-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playSound('click');
+        diff = btn.dataset.diff;
+        document.querySelectorAll('.diff-btn').forEach((x) => {
+          x.classList.remove('bg-hoodRed', 'text-parchment', 'shadow');
+          x.classList.add('text-agedParchment');
+        });
+        btn.classList.add('bg-hoodRed', 'text-parchment', 'shadow');
+        btn.classList.remove('text-agedParchment');
+      });
+    });
+
+    function burstSparks(burrow, color) {
+      for (let i = 0; i < 8; i++) {
+        const s = document.createElement('div');
+        s.className = 'hit-spark';
+        const angle = (Math.PI * 2 * i) / 8;
+        const dist = 28 + Math.random() * 24;
+        s.style.background = color;
+        s.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        s.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+        burrow.appendChild(s);
+        setTimeout(() => s.remove(), 460);
+      }
+    }
+
+    function floatPop(burrow, text, cls) {
+      const el = document.createElement('div');
+      el.className = `score-pop ${cls}`;
+      el.textContent = text;
+      burrow.appendChild(el);
+      setTimeout(() => el.remove(), 660);
+    }
+
+    function updateHud() {
+      hudScore.textContent = score;
+      const mult = Math.min(4, 1 + Math.floor(combo / 3));
+      hudCombo.textContent = `x${mult}`;
+      hudTime.textContent = `${timeLeft}s`;
+      comboBar.style.width = `${Math.min(100, (combo / 12) * 100)}%`;
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('hydrakante_best_score', String(bestScore));
+        syncBestScoreUI();
+      }
+    }
+
+    function hideBurrow(idx) {
+      const b = burrows[idx];
+      b.classList.remove('up', 'bonked');
+      b.dataset.hit = 'false';
+      activeSet.delete(idx);
+    }
+
+    function whack(idx) {
+      if (!running) return;
+      const b = burrows[idx];
+      if (!b.classList.contains('up') || b.dataset.hit === 'true') return;
+      b.dataset.hit = 'true';
+      const type = b.dataset.type;
+
+      arcadeBoard.classList.remove('shake-hit', 'bomb-flash');
+      void arcadeBoard.offsetWidth;
+      arcadeBoard.classList.add('shake-hit');
+
+      if (type === 'bomb') {
+        playSound('bomb');
+        arcadeBoard.classList.add('bomb-flash');
+        setTimeout(() => arcadeBoard.classList.remove('bomb-flash'), 240);
+        score = Math.max(0, score - 15);
+        combo = 0;
+        burstSparks(b, '#E02424');
+        floatPop(b, `-15 ${i18n[currentLang].pop_bomb}`, 'text-crimsonGlow');
+      } else {
+        combo += 1;
+        const mult = Math.min(4, 1 + Math.floor(combo / 3));
+        const pts = (type === 'gold' ? 30 : 10) * mult;
+        score += pts;
+        playSound(type === 'gold' ? 'gold' : 'bonk');
+        b.querySelector('.target-slot').innerHTML = targetSvg(type, true);
+        b.classList.add('bonked');
+        burstSparks(b, type === 'gold' ? '#F7D070' : '#E8D5B5');
+        const lbl = type === 'gold' ? i18n[currentLang].pop_gold : i18n[currentLang].pop_hit;
+        floatPop(b, `+${pts} ${lbl}`, type === 'gold' ? 'text-brightGold' : 'text-parchment');
+      }
+
+      updateHud();
+      setTimeout(() => hideBurrow(idx), 210);
+    }
+
+    function spawnLoop() {
+      if (!running) return;
+      const cfg = DIFFS[diff];
+      if (activeSet.size < cfg.maxActive) {
+        const free = [];
+        for (let i = 0; i < 9; i++) if (!activeSet.has(i)) free.push(i);
+        if (free.length) {
+          const idx = free[Math.floor(Math.random() * free.length)];
+          const b = burrows[idx];
+          const r = Math.random();
+          const type = r < 0.16 ? 'gold' : r < 0.34 ? 'bomb' : 'normal';
+          b.dataset.type = type;
+          b.dataset.hit = 'false';
+          b.querySelector('.target-slot').innerHTML = targetSvg(type, false);
+          b.classList.add('up');
+          activeSet.add(idx);
+
+          const stay = type === 'gold'
+            ? cfg.minStay * 0.85
+            : cfg.minStay + Math.random() * (cfg.maxStay - cfg.minStay);
+          setTimeout(() => {
+            if (b.classList.contains('up') && b.dataset.hit !== 'true') hideBurrow(idx);
+          }, stay);
+        }
+      }
+      spawnId = setTimeout(spawnLoop, cfg.spawn);
+    }
+
+    function startGame() {
+      playSound('click');
+      clearInterval(timerId);
+      clearTimeout(spawnId);
+      burrows.forEach((_, i) => hideBurrow(i));
+      score = 0;
+      combo = 0;
+      timeLeft = 30;
+      running = true;
+      updateHud();
+
+      gameOverlay.classList.add('opacity-0', 'pointer-events-none');
+      gameStartTop.textContent = i18n[currentLang].game_restart;
+      spawnLoop();
+
+      timerId = setInterval(() => {
+        timeLeft -= 1;
+        updateHud();
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function endGame() {
+      running = false;
+      clearInterval(timerId);
+      clearTimeout(spawnId);
+      burrows.forEach((_, i) => hideBurrow(i));
+      playSound('gameover');
+
+      let rank = i18n[currentLang].rank_sleepy;
+      if (score >= 420) rank = i18n[currentLang].rank_legend;
+      else if (score >= 200) rank = i18n[currentLang].rank_fast;
+
+      overlayTitle.textContent = `${i18n[currentLang].game_over} (${score})`;
+      overlaySub.textContent = rank;
+      overlayStartBtn.textContent = i18n[currentLang].game_again;
+      gameOverlay.classList.remove('opacity-0', 'pointer-events-none');
+    }
+
+    gameStartTop.addEventListener('click', startGame);
+    overlayStartBtn.addEventListener('click', startGame);
+  </script>
+</body>
+</html>
